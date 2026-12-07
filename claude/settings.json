@@ -1,0 +1,39 @@
+{
+  "model": "opus",
+  "effortLevel": "high",
+  "autoCompactWindow": 250000,
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(**/*.log)",
+
+      "Read(**/node_modules/**)",
+      "Read(**/.next/**)",
+      "Read(**/.turbo/**)",
+      "Read(**/.expo/**)",
+      "Read(**/dist/**)",
+      "Read(**/build/**)",
+      "Read(**/ios/Pods/**)",
+      "Read(**/ios/build/**)",
+      "Read(**/android/.gradle/**)",
+      "Read(**/android/build/**)",
+      "Read(**/package-lock.json)",
+      "Read(**/pnpm-lock.yaml)",
+      "Read(**/yarn.lock)",
+      "Read(**/bun.lock)",
+
+      "Read(**/.venv/**)",
+      "Read(**/venv/**)",
+      "Read(**/__pycache__/**)",
+      "Read(**/.pytest_cache/**)",
+      "Read(**/.mypy_cache/**)",
+      "Read(**/.ruff_cache/**)",
+      "Read(**/uv.lock)",
+      "Read(**/poetry.lock)",
+
+      "Read(**/target/**)",
+      "Read(**/Cargo.lock)"
+    ]
+  }
+}
