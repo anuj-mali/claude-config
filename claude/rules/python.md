@@ -4,8 +4,9 @@ paths:
   - "**/pyproject.toml"
 ---
 
-# Python
+# Python (uv)
 
-- Detect the project runner from `pyproject.toml` (`uv`, `poetry`, or active `.venv`) and use it consistently.
-- Run targeted checks (`pytest path/to/test.py -q --tb=short`, `ruff check <file>`) instead of the full suite while iterating.
+- Always use `uv` for environment and package management (`uv add`, `uv add --dev`, `uv sync`, `uv run`); never invoke raw `pip` or global `python`.
+- Run targeted checks via `uv run pytest path/to/test.py -q --tb=short` and `ruff check <file>` instead of the full test suite while iterating.
 - Add explicit type annotations so `pyright-lsp` catches regressions immediately.
+- If `pyright-lsp` cannot resolve installed imports, ensure `pyproject.toml` sets `[tool.pyright]` with `venvPath = "."` and `venv = ".venv"` and run `uv sync`.

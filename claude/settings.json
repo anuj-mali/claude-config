@@ -1,13 +1,9 @@
 {
-  "model": "opus",
-  "effortLevel": "high",
-  "autoCompactWindow": 250000,
   "permissions": {
     "deny": [
       "Read(.env)",
       "Read(.env.*)",
       "Read(**/*.log)",
-
       "Read(**/node_modules/**)",
       "Read(**/.next/**)",
       "Read(**/.turbo/**)",
@@ -22,7 +18,6 @@
       "Read(**/pnpm-lock.yaml)",
       "Read(**/yarn.lock)",
       "Read(**/bun.lock)",
-
       "Read(**/.venv/**)",
       "Read(**/venv/**)",
       "Read(**/__pycache__/**)",
@@ -31,9 +26,24 @@
       "Read(**/.ruff_cache/**)",
       "Read(**/uv.lock)",
       "Read(**/poetry.lock)",
-
       "Read(**/target/**)",
       "Read(**/Cargo.lock)"
     ]
-  }
+  },
+  "model": "opus",
+  "enabledPlugins": {
+    "typescript-lsp@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": true,
+    "rust-analyzer-lsp@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    }
+  },
+  "effortLevel": "high",
+  "autoCompactWindow": 250000
 }

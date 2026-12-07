@@ -3,28 +3,75 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLAUDE_DIR="$HOME/.claude"
+LOCAL_BIN="$HOME/.local/bin"
+
 mkdir -p "$CLAUDE_DIR"
 
-link_item() {
+backup_if_real() {
+  local target="$1"
+  if [ -e "$target" ] && [ ! -L "$target" ]; then
+    local backup="${target}.bak.$(date +%Y%m%d%H%M%S)"
+    mv "$target" "$backup"
+    echo "Backed up existing $target -> $backup"
+  fi
+}
+
+link_file() {
   local src="$REPO_DIR/claude/$1"
   local dst="$CLAUDE_DIR/$1"
-
-  if [ -e "$dst" ] && [ ! -L "$dst" ]; then
-    local backup="${dst}.bak.$(date +%Y%m%d%H%M%S)"
-    mv "$dst" "$backup"
-    echo "Backed up existing $dst -> $backup"
-  fi
-
+  mkdir -p "$(dirname "$dst")"
+  backup_if_real "$dst"
   ln -sfn "$src" "$dst"
   echo "Linked $dst -> $src"
 }
 
-link_item "CLAUDE.md"
-link_item "settings.json"
-link_item "agents"
-link_item "rules"
-link_item "hooks"
-link_item "skills"
+link_dir_entries() {
+  local dir="$1"
+  local src_dir="$REPO_DIR/claude/$dir"
+  local dst_dir="$CLAUDE_DIR/$dir"
+
+  [ -d "$src_dir" ] || return 0
+
+  # Convert any previous directory-level symlink into a real directory
+  if [ -L "$dst_dir" ]; then
+    rm "$dst_dir"
+  fi
+  mkdir -p "$dst_dir"
+
+  shopt -s nullglob
+  for item in "$src_dir"/*; do
+    local name
+    name="$(basename "$item")"
+    [ "$name" = ".gitkeep" ] && continue
+    backup_if_real "$dst_dir/$name"
+    ln -sfn "$item" "$dst_dir/$name"
+    echo "Linked $dst_dir/$name -> $item"
+  done
+  shopt -u nullglob
+}
+
+echo "Linking Claude Code config files..."
+link_file "CLAUDE.md"
+link_file "settings.json"
+link_dir_entries "agents"
+link_dir_entries "rules"
+link_dir_entries "hooks"
+link_dir_entries "skills"
+
+# Expose rustup's rust-analyzer on PATH via ~/.local/bin wrapper if missing
+if ! command -v rust-analyzer >/dev/null 2>&1; then
+  if command -v rustup >/dev/null 2>&1 && rustup which rust-analyzer >/dev/null 2>&1; then
+    mkdir -p "$LOCAL_BIN"
+    cat <<'EOF' >"$LOCAL_BIN/rust-analyzer"
+#!/usr/bin/env bash
+exec "$(rustup which rust-analyzer)" "$@"
+EOF
+    chmod +x "$LOCAL_BIN/rust-analyzer"
+    hash -r
+    echo ""
+    echo "Created rust-analyzer wrapper at $LOCAL_BIN/rust-analyzer"
+  fi
+fi
 
 echo ""
 echo "Checking required LSP binaries on PATH..."
@@ -37,7 +84,7 @@ check_bin() {
 }
 
 check_bin "typescript-language-server" "npm install -g typescript-language-server typescript"
-check_bin "pyright-langserver" "npm install -g pyright   (or: uv tool install pyright)"
+check_bin "pyright-langserver" "uv tool install pyright"
 check_bin "rust-analyzer" "rustup component add rust-analyzer"
 
 echo ""
@@ -47,8 +94,12 @@ if command -v claude >/dev/null 2>&1; then
   claude plugin install typescript-lsp@claude-plugins-official || true
   claude plugin install pyright-lsp@claude-plugins-official || true
   claude plugin install rust-analyzer-lsp@claude-plugins-official || true
+
+  echo ""
+  echo "Validating custom agents..."
+  claude plugin validate "$REPO_DIR/claude/agents"
 else
-  echo "Claude CLI not found on PATH; skipping plugin install."
+  echo "Claude CLI not found on PATH; skipping plugin install and validation."
 fi
 
 echo ""
